@@ -11,6 +11,7 @@ const PhoneLoginForm = ({ onBack, onNavigateToRegister, role, setRole, isLoading
   const [otpSent, setOtpSent] = useState(false);
   const [otpLoading, setOtpLoading] = useState(false);
   const [error, setError] = useState('');
+  const [phoneError, setPhoneError] = useState('');
 
   const API_URL = "http://localhost:4000/api";
 
@@ -28,14 +29,43 @@ const PhoneLoginForm = ({ onBack, onNavigateToRegister, role, setRole, isLoading
     { code: '+971', country: 'UAE' }
   ];
 
+  const validatePhoneNumber = (phone) => {
+    if (!phone) {
+      return 'Phone number is required';
+    }
+    // Check if contains only digits
+    if (!/^\d+$/.test(phone)) {
+      return 'Phone number must contain only digits';
+    }
+    // Check minimum length
+    if (phone.length < 8) {
+      return 'Phone number must be at least 8 digits';
+    }
+    return '';
+  };
+
   const handlePhoneChange = (e) => {
     const { name, value } = e.target;
     setPhoneData(prev => ({ ...prev, [name]: value }));
+    
+    // Live validation for phone number
+    if (name === 'phoneNumber') {
+      setPhoneError(validatePhoneNumber(value));
+    }
   };
 
   const handleSendOtp = async (e) => {
     e.preventDefault();
     setError('');
+    
+    // Validate phone number before sending OTP
+    const phoneValidationError = validatePhoneNumber(phoneData.phoneNumber);
+    setPhoneError(phoneValidationError);
+    
+    if (phoneValidationError) {
+      return;
+    }
+    
     setOtpLoading(true);
     try {
       const response = await fetch(`${API_URL}/auth/phone/send-otp`, {
@@ -237,6 +267,9 @@ const PhoneLoginForm = ({ onBack, onNavigateToRegister, role, setRole, isLoading
                   />
                 </div>
               </div>
+              {phoneError && (
+                <p className="text-red-400 text-xs mt-1">{phoneError}</p>
+              )}
             </div>
 
             <button
