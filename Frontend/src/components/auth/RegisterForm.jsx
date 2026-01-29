@@ -25,9 +25,22 @@ const RegisterForm = ({ onSubmit, onSwitchToLogin, role, isLoading }) => {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [errors, setErrors] = useState({
+    name: '',
     email: '',
-    password: ''
+    phoneNumber: '',
+    password: '',
+    confirmPassword: ''
   });
+
+  const validateName = (name) => {
+    if (!name || name.trim() === '') {
+      return 'Full name is required';
+    }
+    if (name.trim().length < 2) {
+      return 'Name must be at least 2 characters';
+    }
+    return '';
+  };
 
   const validateEmail = (email) => {
     if (!email) {
@@ -40,12 +53,35 @@ const RegisterForm = ({ onSubmit, onSwitchToLogin, role, isLoading }) => {
     return '';
   };
 
+  const validatePhoneNumber = (phone) => {
+    if (!phone) {
+      return 'Phone number is required';
+    }
+    if (!/^\d+$/.test(phone)) {
+      return 'Phone number must contain only digits';
+    }
+    if (phone.length < 8) {
+      return 'Phone number must be at least 8 digits';
+    }
+    return '';
+  };
+
   const validatePassword = (password) => {
     if (!password) {
       return 'Password is required';
     }
-    if (password.length < 6) {
-      return 'Password must be at least 6 characters long';
+    if (password.length < 8) {
+      return 'Password must be at least 8 characters long';
+    }
+    return '';
+  };
+
+  const validateConfirmPassword = (confirmPassword, password) => {
+    if (!confirmPassword) {
+      return 'Please confirm your password';
+    }
+    if (confirmPassword !== password) {
+      return 'Passwords do not match';
     }
     return '';
   };
@@ -58,34 +94,46 @@ const RegisterForm = ({ onSubmit, onSwitchToLogin, role, isLoading }) => {
     }));
     
     // Live validation
-    if (name === 'email') {
+    if (name === 'name') {
+      setErrors(prev => ({ ...prev, name: validateName(value) }));
+    } else if (name === 'email') {
       setErrors(prev => ({ ...prev, email: validateEmail(value) }));
+    } else if (name === 'phoneNumber') {
+      setErrors(prev => ({ ...prev, phoneNumber: validatePhoneNumber(value) }));
     } else if (name === 'password') {
       setErrors(prev => ({ ...prev, password: validatePassword(value) }));
+      // Also revalidate confirmPassword when password changes
+      if (formData.confirmPassword) {
+        setErrors(prev => ({ ...prev, confirmPassword: validateConfirmPassword(formData.confirmPassword, value) }));
+      }
+    } else if (name === 'confirmPassword') {
+      setErrors(prev => ({ ...prev, confirmPassword: validateConfirmPassword(value, formData.password) }));
     }
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
     
-    // Validate email and password
+    // Validate all fields
+    const nameError = validateName(formData.name);
     const emailError = validateEmail(formData.email);
+    const phoneError = validatePhoneNumber(formData.phoneNumber);
     const passwordError = validatePassword(formData.password);
+    const confirmPasswordError = validateConfirmPassword(formData.confirmPassword, formData.password);
     
     setErrors({
+      name: nameError,
       email: emailError,
-      password: passwordError
+      phoneNumber: phoneError,
+      password: passwordError,
+      confirmPassword: confirmPasswordError
     });
     
     // Prevent submission if there are validation errors
-    if (emailError || passwordError) {
+    if (nameError || emailError || phoneError || passwordError || confirmPasswordError) {
       return;
     }
     
-    if (formData.password !== formData.confirmPassword) {
-      alert("Passwords don't match!");
-      return;
-    }
     // Combine country code and phone number
     const fullPhoneNumber = formData.countryCode + formData.phoneNumber;
     onSubmit({ ...formData, phoneNumber: fullPhoneNumber, role });
@@ -138,6 +186,9 @@ const RegisterForm = ({ onSubmit, onSwitchToLogin, role, isLoading }) => {
               placeholder="Enter your full name"
             />
           </div>
+          {errors.name && (
+            <p className="text-red-400 text-xs mt-1">{errors.name}</p>
+          )}
         </div>
 
         <div>
@@ -188,6 +239,9 @@ const RegisterForm = ({ onSubmit, onSwitchToLogin, role, isLoading }) => {
               placeholder={countryCodes.find(c => c.code === formData.countryCode)?.format || '(555) 123-4567'}
             />
           </div>
+          {errors.phoneNumber && (
+            <p className="text-red-400 text-xs mt-1">{errors.phoneNumber}</p>
+          )}
         </div>
 
         <div>
@@ -204,7 +258,7 @@ const RegisterForm = ({ onSubmit, onSwitchToLogin, role, isLoading }) => {
               value={formData.password}
               onChange={handleChange}
               required
-              minLength="6"
+              minLength="8"
               className="w-full pl-10 pr-12 py-2.5 bg-gray-800 border border-gray-700 rounded text-white placeholder-gray-400 focus:border-blue-500 focus:outline-none"
               placeholder="Enter your password"
             />
@@ -264,13 +318,16 @@ const RegisterForm = ({ onSubmit, onSwitchToLogin, role, isLoading }) => {
               )}
             </button>
           </div>
+          {errors.confirmPassword && (
+            <p className="text-red-400 text-xs mt-1">{errors.confirmPassword}</p>
+          )}
         </div>
 
         <button
           type="submit"
-          disabled={isLoading}
+          disabled={isLoading || errors.name || errors.email || errors.phoneNumber || errors.password || errors.confirmPassword || !formData.name || !formData.email || !formData.phoneNumber || !formData.password || !formData.confirmPassword}
           className={`w-full py-2.5 rounded font-semibold transition-colors ${
-            isLoading 
+            (isLoading || errors.name || errors.email || errors.phoneNumber || errors.password || errors.confirmPassword || !formData.name || !formData.email || !formData.phoneNumber || !formData.password || !formData.confirmPassword)
               ? 'bg-gray-500 cursor-not-allowed' 
               : 'bg-gray-600 hover:bg-gray-700'
           } text-white`}

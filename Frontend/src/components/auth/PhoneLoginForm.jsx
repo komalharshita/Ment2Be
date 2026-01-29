@@ -274,9 +274,9 @@ const PhoneLoginForm = ({ onBack, onNavigateToRegister, role, setRole, isLoading
 
             <button
               type="submit"
-              disabled={otpLoading}
+              disabled={otpLoading || phoneError || !phoneData.phoneNumber}
               className={`w-full py-3 rounded font-semibold transition-colors ${
-                otpLoading 
+                (otpLoading || phoneError || !phoneData.phoneNumber)
                   ? 'bg-gray-500 cursor-not-allowed' 
                   : 'bg-gray-600 hover:bg-gray-700'
               } text-white`}

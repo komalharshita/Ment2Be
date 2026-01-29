@@ -33,8 +33,8 @@ const LoginForm = ({ onSubmit, onNavigateToRegister, onGoogleAuth, isLoading }) 
     if (!password) {
       return 'Password is required';
     }
-    if (password.length < 6) {
-      return 'Password must be at least 6 characters long';
+    if (password.length < 8) {
+      return 'Password must be at least 8 characters long';
     }
     return '';
   };
@@ -300,9 +300,9 @@ const LoginForm = ({ onSubmit, onNavigateToRegister, onGoogleAuth, isLoading }) 
 
               <button
                 type="submit"
-                disabled={isLoading}
+                disabled={isLoading || errors.email || errors.password || !formData.email || !formData.password}
                 className={`w-full py-3 rounded font-semibold transition-colors ${
-                  isLoading 
+                  (isLoading || errors.email || errors.password || !formData.email || !formData.password)
                     ? 'bg-gray-500 cursor-not-allowed' 
                     : 'bg-gray-600 hover:bg-gray-700'
                 } text-white`}
